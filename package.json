@@ -1,0 +1,21 @@
+{
+  "name": "biq-x402-vercel-ai-sdk",
+  "version": "0.1.0",
+  "description": "Vercel AI SDK tools that buy Blockchain IQ crypto data per call over x402 v2 (USDC on Base). Built for the Blockchain IQ Happy Holidays Build Contest, Vercel AI SDK slot.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "probe": "node scripts/probe-402.ts",
+    "paid": "node scripts/paid-call.ts"
+  },
+  "dependencies": {
+    "@x402/evm": "2.34.0",
+    "@x402/fetch": "2.34.0",
+    "ai": "7.1.5",
+    "viem": "2.58.13",
+    "zod": "4.6.7"
+  }
+}
