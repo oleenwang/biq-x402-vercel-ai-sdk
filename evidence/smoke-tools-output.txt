@@ -1,0 +1,5 @@
+﻿biqMarketBrief: description=293 chars, schema={"def":{"type":"object","shape":{}},"type":"object"}
+biqStablecoinSupply: description=320 chars, schema={"def":{"type":"object","shape":{}},"type":"object"}
+biqEventRisk: description=288 chars, schema={"def":{"type":"object","shape":{}},"type":"object"}
+x402 client ready, throwaway payer=0xce8c0AeB5ea5Ac7b41A885f6e3E49BE71fF755cB, baseUrl=https://www.blockchainiq.co/api/x402/v1
+OK: tools + x402 client construct without network access or a funded wallet.
