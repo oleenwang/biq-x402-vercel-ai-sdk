@@ -1,5 +1,7 @@
 # biq-x402-vercel-ai-sdk
 
+**Live static demo (GitHub Pages):** <https://oleenwang.github.io/biq-x402-vercel-ai-sdk/demo.html> — the self-contained offline walkthrough served from `docs/demo.html`. Every figure and transaction hash on that page is labelled example data.
+
 [![CI](https://github.com/oleenwang/biq-x402-vercel-ai-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/oleenwang/biq-x402-vercel-ai-sdk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](https://nodejs.org/)
