@@ -38,5 +38,8 @@ jobs:
       - name: Offline tests (no network, no funded wallet)
         run: pnpm test
 
+      - name: Offline agent-loop demo (scripted mock model + localhost mock seller, no USDC)
+        run: pnpm demo:agent
+
       - name: Key-free construction smoke check
         run: pnpm smoke

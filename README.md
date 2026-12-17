@@ -1,10 +1,17 @@
 # biq-x402-vercel-ai-sdk
 
+[![CI](https://github.com/oleenwang/biq-x402-vercel-ai-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/oleenwang/biq-x402-vercel-ai-sdk/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](https://nodejs.org/)
+[![Tests](https://img.shields.io/badge/offline%20tests-37%20passing-2ea44f.svg)](#tests-and-ci)
+
 Vercel AI SDK tools that let an agent buy [Blockchain IQ](https://www.blockchainiq.co/agents) crypto and macro data **per call** over **x402 v2**, paying **USDC on Base**. No account, no API key, no subscription: the wallet signs one EIP-3009 authorization for the exact challenge it was given.
 
 Built for the **Blockchain IQ Happy Holidays Build Contest — Vercel AI SDK slot**. Real paid call already settled on Base: [`0xc46205bc…b68285`](https://basescan.org/tx/0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285) ($0.01, HTTP 200).
 
-> A tool can spend real USDC when you call it with a funded `BIQ_PRIVATE_KEY`. `demo`, `probe`, `smoke`, `test`, `typecheck` and `build` are all free and never sign or send a payment.
+> A tool can spend real USDC when you call it with a funded `BIQ_PRIVATE_KEY`. `demo`, `demo:agent` (offline mock mode, the default), `probe`, `smoke`, `test`, `typecheck` and `build` are all free and never send a real payment. Only `paid` and `demo:agent -- --live` can move USDC.
+
+**Static walkthrough:** open [`docs/demo.html`](./docs/demo.html) in a browser for a self-contained page showing the 402 → signed retry → 200 flow, the three tools' example outputs and the offline agent transcript. Every number and transaction hash on that page is labelled **example data** (offline fixtures, synthetic hashes).
 
 ## The problem it solves
 
@@ -84,8 +91,9 @@ Requires **Node.js >= 22.18** (developed on Node 24.22.3; TypeScript runs direct
 ```sh
 pnpm install --frozen-lockfile    # or: npm install
 pnpm demo                         # live 402 probe of all 3 resources: no key, spends nothing
+pnpm demo:agent                   # offline AI SDK agent loop: mock model + localhost mock seller, $0
 pnpm smoke                        # constructs tools + x402 client with a throwaway key, no network
-pnpm test                         # 24 offline tests: localhost mock, throwaway key, no USDC
+pnpm test                         # 37 offline tests: localhost mock, throwaway key, no USDC
 pnpm typecheck                    # tsc --noEmit over src/, scripts/ and tests/
 ```
 
@@ -128,7 +136,76 @@ node scripts/paid-call.ts biqEventRisk         # $0.05
 
 The payer signs the seller's exact 402 terms (`amount`, `asset`, `payTo`, `network`, EIP-712 domain). If the key is missing or malformed, the call throws before any request. If the response is non-2xx, the tool throws with the status and a body excerpt instead of pretending success.
 
-## Use inside a Vercel AI SDK agent
+## Agent loop (AI SDK)
+
+`pnpm demo:agent` runs a **real Vercel AI SDK agent tool loop**: `generateText()` from `ai@7.1.5` with the three `tool()` definitions from `createBiqTools()`. `runBiqAgent()` in `src/biq-agent.ts` is a thin wrapper around `generateText({ model, tools, stopWhen: stepCountIs(maxSteps) })`; the model chooses tools, the AI SDK parses each tool call, `execute()` buys the data over x402, the tool result is fed back to the model, and the loop repeats until the model writes a final answer (or the step limit is reached).
+
+The question used by the demo:
+
+> Which stablecoin on Base has the largest supply right now, and is there any risk event in the next few days I should know about?
+
+### Default run: offline mock, $0
+
+```sh
+pnpm demo:agent          # same as: node scripts/agent-demo.ts
+```
+
+Default mode is **offline**:
+
+- **Model:** `createScriptedBiqModel()` — AI SDK's `MockLanguageModelV3` with a deterministic *scripted policy* (not an LLM) that reads the tool results in the prompt: call `biqMarketBrief` first; if it succeeded and flags events, call `biqStablecoinSupply` and `biqEventRisk` in parallel; then write the final answer from the actual results and receipts. Tool errors arrive as AI SDK `error-text` parts and are reported instead of treated as success.
+- **Seller:** `startBiqMockSeller()` — a throwaway `127.0.0.1` HTTP server speaking the x402 v2 wire protocol: first GET → `402` + `PAYMENT-REQUIRED`; retry with `PAYMENT-SIGNATURE` → `200` + `PAYMENT-RESPONSE`. It serves clearly-labelled **example fixtures** (`fixture: true`, `note` says not live data). Response shapes follow the public Blockchain IQ catalog examples; every figure and every transaction hash is synthetic.
+- **Wallet:** a fresh random, **unfunded** key per run, used only to produce a real local EIP-3009 signature against the localhost seller. `BIQ_PRIVATE_KEY` is not read.
+- **Guardrails:** the same `createBiqTools()` → `biqPaidGet()` path as real use, with `maxAmountPerPayment: "$0.05"`, `allowedPayTo: [BIQ_BASE_PAY_TO]` and the exact/Base/USDC policy enforced before signing.
+
+Actual output is committed as [`evidence/agent-demo-output.txt`](./evidence/agent-demo-output.txt). Excerpt:
+
+```text
+Mode decision: MOCK — default: offline mock model + localhost mock seller (...)
+AI SDK generateText loop finished in 3 step(s):
+
+Step 1  (finishReason=tool-calls)
+  tool-call   biqMarketBrief({})   list price $0.01
+  tool-result biqMarketBrief: GET /brief -> HTTP 200, tx 0x3386a68f…f8b555, network eip155:8453
+
+Step 2  (finishReason=tool-calls)
+  tool-call   biqStablecoinSupply({})   list price $0.02
+  tool-call   biqEventRisk({})   list price $0.05
+  tool-result biqStablecoinSupply: GET /stablecoins -> HTTP 200, tx 0x596eebe4…a45694, network eip155:8453
+  tool-result biqEventRisk: GET /event-risk -> HTTP 200, tx 0x3411ab8a…3813bb, network eip155:8453
+
+Step 3  (finishReason=stop)
+  model: Answer (grounded in offline example fixtures from the local mock seller - NOT live market data):
+         1) Largest stablecoin supply on Base: USDC. ... USDC on Base at 4.40B total supply, ahead of EURC on Base at EUR 185.00M. ...
+         2) Risk events in the next 7 days: 3 high-importance events out of 5 listed - ECB rate decision ...; Bank of Japan rate decision ...; Consumer Price Index (CPI) ...
+         Simulated list-price total for succeeded mock calls: $0.08 (mock only; no USDC moved).
+
+Localhost mock seller transcript (127.0.0.1 only):
+   1. GET /brief        402  no payment header
+   2. GET /brief        200  signed
+   3. GET /stablecoins  402  no payment header
+   4. GET /event-risk   402  no payment header
+   5. GET /stablecoins  200  signed
+   6. GET /event-risk   200  signed
+OK: real generateText() + tool() loop completed: tool-call -> tool-result -> follow-up tool-call -> final text.
+```
+
+(Hashes above are shortened for display; the full synthetic hashes and the complete transcript are in the evidence file.) The demo self-checks the loop: 3 model turns, 3 tools executed, 6 localhost requests = 3 × (unpaid probe + signed retry), list-price total $0.08 simulated, and every synthetic receipt cited in the final text. It exits non-zero if that structure changes. CI runs this same offline command.
+
+### Offline mock vs real paid mode
+
+| | Offline mock (**default**) | Live (opt-in) |
+|---|---|---|
+| Command | `pnpm demo:agent` (or `--mock`) | `pnpm demo:agent -- --live` |
+| Model | `MockLanguageModelV3` scripted policy | Real provider model via `@ai-sdk/openai` or `@ai-sdk/anthropic` |
+| Data | Localhost mock seller, labelled example fixtures | Real Blockchain IQ x402 endpoints (`/brief`, `/stablecoins`, `/event-risk`) |
+| Money | **$0**; no real provider, no BIQ key, no non-loopback network | Provider tokens **plus** real USDC on Base: list prices $0.01 + $0.02 + $0.05 = **$0.08** if each tool is called once; **≤ $0.05 per call**, enforced before signing |
+| Status | Runs locally and in CI on every push | Requires keys; **not exercised by the automated tests/CI**, and no provider key was used to prepare this repo |
+
+Live mode requires all three: `--live`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, and a well-formed `BIQ_PRIVATE_KEY` for a funded Base wallet. If any is missing, the script prints why and falls back to the offline mock instead of spending. Optional: `BIQ_AGENT_PROVIDER=openai|anthropic` (default: OpenAI if both keys exist) and `BIQ_AGENT_MODEL=<model id>` (defaults: `gpt-4o-mini` / `claude-3-5-haiku-latest`). Without `--live`, exported provider keys are never read by the demo.
+
+In live mode the same guardrails apply to every tool call: a challenge above the per-call ceiling, or one naming another scheme/network/asset/recipient, is refused before an authorization is signed; the refusal is passed back to the model as a tool error and the model is instructed to report it. The loop limit is 6 model turns. Note that this is **not a total-spend budget**: a live model could call tools repeatedly across turns, each call up to the per-call ceiling. To tighten it, pass a lower `maxAmountPerPayment` (e.g. `"$0.01"`) or expose only a subset of the tools.
+
+### Use inside your own Vercel AI SDK agent
 
 ```ts
 import { generateText, stepCountIs } from "ai";
@@ -138,18 +215,18 @@ import { createBiqTools } from "./src/biq-tools.ts";
 const tools = createBiqTools(); // reads process.env.BIQ_PRIVATE_KEY at call time
 
 const { text, steps } = await generateText({
-  model: openai("gpt-4.1-mini"),
+  model: openai("gpt-4o-mini"),
   stopWhen: stepCountIs(4),
   tools,
   prompt:
-    "You are a crypto portfolio analyst. Buy the cheapest fresh market brief from Blockchain IQ, then decide whether to buy the stablecoin supply snapshot. Cite the price and the settlement transaction.",
+    "Which stablecoin on Base has the largest supply, and is there any risk event in the next few days? Use the Blockchain IQ tools when they add value and cite the price and settlement transaction.",
 });
 
 console.log(text);
 for (const step of steps) for (const r of step.toolResults) console.log(r.toolName, JSON.stringify(r.output).slice(0, 400));
 ```
 
-`@ai-sdk/openai` is intentionally not a dependency: bring whichever AI SDK provider you use. The tool layer is provider-agnostic. To expose only a subset, pass `{ biqMarketBrief: tools.biqMarketBrief }` to `generateText`.
+Both provider packages are pinned dependencies for the optional live demo, but the tool layer is provider-agnostic — bring whichever AI SDK provider you use. To expose only a subset, pass `{ biqMarketBrief: tools.biqMarketBrief }` to `generateText`.
 
 ### Options and spending guardrails
 
@@ -244,36 +321,46 @@ The paid call was made once on 2026-12-16. Nothing in `pnpm demo`, `pnpm smoke`,
 ## Tests and CI
 
 ```sh
-pnpm test         # node --test tests/biq-x402.test.ts tests/biq-tools.test.ts
+pnpm test         # node --test tests/biq-x402.test.ts tests/biq-tools.test.ts tests/biq-agent.test.ts
+pnpm demo:agent   # offline agent-loop demo: scripted mock model + localhost mock seller (also run in CI)
 pnpm typecheck    # tsc --noEmit (TypeScript 5.9.3)
 pnpm build        # alias of typecheck
 ```
 
-`tests/biq-x402.test.ts` and `tests/biq-tools.test.ts` run entirely offline with the Node built-in test runner. They do not contact Blockchain IQ or a facilitator and need no funded wallet. `tests/helpers.ts` starts a throwaway `127.0.0.1` HTTP server that acts as the seller: it answers the first GET with `402` + `PAYMENT-REQUIRED`, checks the retried request carries a real signed `PAYMENT-SIGNATURE`, and answers `200` + `PAYMENT-RESPONSE`.
+All three test files run entirely offline with the Node built-in test runner. They do not contact Blockchain IQ, a facilitator or a model provider, and need no funded wallet. `tests/helpers.ts` starts a throwaway `127.0.0.1` HTTP server that acts as the seller: it answers the first GET with `402` + `PAYMENT-REQUIRED`, checks the retried request carries a real signed `PAYMENT-SIGNATURE`, and answers `200` + `PAYMENT-RESPONSE`. `tests/biq-agent.test.ts` uses the same idea through `startBiqMockSeller()` in `src/biq-fixtures.ts` plus AI SDK's `MockLanguageModelV3`, so the real `generateText()` loop and tool-call parsing run while the model stays deterministic.
 
-What the 24 tests cover:
+**37 tests pass, 0 fail** (24 existing + 13 new for the agent loop). What they cover:
 
-- full **402 -> 200** flow through the real `@x402/fetch`, `@x402/evm`, `viem` and `ai`/`zod` code paths: the signed authorization's `from`, `to`, `value`, asset, network and amount match the challenge, and the returned `transaction`, `network`, `payer` and `data` are correct
-- each of the **three tools** maps to its own resource and price (`/brief` 10000, `/stablecoins` 20000, `/event-risk` 50000) and returns its own receipt
-- **zod/tool schema**: three tools present, model-facing descriptions include their price, `inputSchema` accepts `{}`, rejects non-object inputs, and strips unexpected fields
-- **spend guard**: a $0.050001 challenge is refused under the default $0.05 ceiling; a $0.05 challenge passes at the cap; a $0.02 challenge is refused under a $0.01 configured cap; mismatch `payTo` or asset and non-Base rails are refused before signing (mock sees only the unpaid request)
-- **error branches**: missing/malformed key throws before any request; invalid path throws; 402 without a decodable header fails; non-2xx after the paid retry throws with status and body; `success=false` settlement receipt throws; malformed/missing receipt yields `transaction: null` rather than a guessed hash; non-JSON 200 becomes bounded `{ raw }`; nested `settlement.transaction` and `X-PAYMENT-RESPONSE` decode correctly
+- **x402 client (`tests/biq-x402.test.ts`)**: full **402 → 200** flow through the real `@x402/fetch`, `@x402/evm`, `viem` and `ai`/`zod` code paths — the signed authorization's `from`, `to`, `value`, asset, network and amount match the challenge, and the returned `transaction`, `network`, `payer` and `data` are correct; spend controls and policy refusals before signing; key validation; error, receipt and transport branches.
+- **tools (`tests/biq-tools.test.ts`)**: each of the three `tool()` definitions maps to its own resource and price (`/brief` 10000, `/stablecoins` 20000, `/event-risk` 50000); schemas accept `{}`, reject non-objects and strip unexpected fields; tool errors (over-cap, server 500) propagate; missing key fails before any request.
+- **agent loop (`tests/biq-agent.test.ts`, 13 tests)**:
+  - **first turn / tool-call parsing**: the scripted model is offered all three tools; AI SDK parses the `biqMarketBrief` tool-call part, executes it over the real x402 signing wire (unpaid 402 → signed retry for exactly 10000 atomic → 200 + synthetic receipt) and returns a typed tool result; the follow-up prompt contains that result only.
+  - **full 3-step loop**: `generateText` ends with `steps.length === 3`: `biqMarketBrief` → parallel `biqStablecoinSupply` + `biqEventRisk` → final text. Turn 2 saw the brief result; turn 3 saw all three paid-response objects (`path`, `status`, `data`, `paymentResponse`, `transaction`, `network`). The final text names USDC on Base, cites the CPI/ECB/BoJ events, cites all three synthetic receipts, labels the data as offline example fixtures and totals $0.08 simulated. The seller saw exactly 6 requests: per resource an unpaid 402 then a signed 200 authorizing its list price.
+  - **spend ceiling**: with `/event-risk` priced at `50001` atomic ($0.050001), the default $0.05 cap refuses it: only the unpaid 402 probe reaches the seller (no `PAYMENT-SIGNATURE`, nothing signed); AI SDK passes a `tool-error` back to the model; the final answer says the risk calendar was **not available**, cites no receipt for it, and totals only the $0.03 that succeeded. With `maxAmountPerPayment: "$0.01"`, both the $0.02 and $0.05 tools are refused while the $0.01 brief still settles.
+  - **error handling**: a 503 on the signed retry of `/event-risk` becomes a reported `tool-error` ("returned HTTP 503"), never a fake success; if the very first tool (`/brief`) fails, the scripted model stops and reports it without ever requesting `/stablecoins` or `/event-risk`; an **unknown tool name** and **malformed tool-call arguments** are both rejected by AI SDK validation before `execute()` runs — the seller sees zero requests — and the error is passed back to the model as a tool error; extra model-supplied arguments are stripped by `z.object({})`, so the call still buys only `/brief` for 10000 atomic.
+  - **fixtures / safety**: example fixtures are flagged `fixture: true` with the "not live" note; synthetic receipts are deterministic bytes32 values, unique per resource, and never equal to the real settled `/brief` hash; the offline fixture rows actually imply the answer USDC > EURC on Base; every list price is ≤ $0.05.
+  - **mode selection**: `selectAgentMode()` stays offline by default even with provider keys exported; `--mock` always wins; `--live` falls back to mock when either the provider key or `BIQ_PRIVATE_KEY` is missing/malformed; with both it selects OpenAI or Anthropic (and honours `BIQ_AGENT_PROVIDER` / `BIQ_AGENT_MODEL`). Both provider packages can be constructed with a fake key without making any request.
+  - **mock seller sanity**: unpaid GET returns the exact Base/USDC challenge; a forged signature gets HTTP 400 and does not settle; a valid tool call afterwards still completes.
 
-CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test` and `pnpm smoke` on Node 22.18 and Node 24. The network-dependent `demo`/`probe` are not run in CI.
+CI (`.github/workflows/ci.yml`) runs `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm smoke` and `pnpm demo:agent` (offline mock mode) on Node 22.18 and Node 24. The network-dependent `demo`/`probe` are not run in CI, and no funded key is configured there.
 
 ## Project layout
 
 ```text
 src/biq-x402.ts            x402 v2 client: key check, spend ceiling + payee/asset policy, ExactEvmScheme signing, paid GET, receipt decoding
 src/biq-tools.ts           Vercel AI SDK tool() definitions (createBiqTools)
+src/biq-agent.ts           runBiqAgent(): generateText + stepCountIs loop; scripted MockLanguageModelV3 policy; mode selection; lazy live provider models
+src/biq-fixtures.ts        labelled offline example fixtures + localhost x402 v2 mock seller (synthetic receipts, records requests)
+scripts/agent-demo.ts      pnpm demo:agent: offline by default; opt-in --live uses a real provider and real x402 payments
 scripts/demo-402.ts        free live demo: 3 unpaid 402 probes, checks Base rails and prices
 scripts/probe-402.ts       free /brief-only 402 probe
 scripts/smoke-tools.ts     no-network construction check of tools + x402 client with a throwaway key
 scripts/paid-call.ts       one real paid call through a tool (costs $0.01-$0.05)
-tests/                     offline node:test suite + localhost mock seller fixtures (24 tests)
-evidence/                  captured unpaid probe / demo / smoke outputs and the earlier paid-call transcript
+docs/demo.html             self-contained static walkthrough (example data only): wire flow, tool outputs, agent transcript, guardrails
+tests/                     offline node:test suite + localhost mock sellers (37 tests)
+evidence/                  captured unpaid probe / demo / smoke / offline agent-demo outputs and the earlier real paid-call transcript
 tsconfig.json              strict TypeScript config (noEmit, erasable syntax for Node type stripping)
-.github/workflows/ci.yml   frozen install, typecheck, tests, smoke on Node 22.18 / 24
+.github/workflows/ci.yml   frozen install, typecheck, 37 tests, smoke, offline agent demo on Node 22.18 / 24
 ```
 
 ## Limitations and caveats
@@ -285,6 +372,10 @@ tsconfig.json              strict TypeScript config (noEmit, erasable syntax for
 - **No retry after a signed request.** The wrapper sends one signed retry; if that response is non-2xx or reports `success=false`, the tool throws so the caller can inspect the receipt. There is no automatic re-sign/rebuy, cancellation or refund flow. A failed call may need on-chain reconciliation.
 - **Seller availability and data quality are outside this client.** Timeouts/transport errors propagate as errors; data is provided "as is" by Blockchain IQ and is not investment advice. Review the seller's terms before relying on it.
 - **Tests are offline by design.** The mock proves the client's request shape, signing path, guards and error handling; it does not prove the live seller's current availability or prices. `pnpm demo` and the paid call are the live checks.
+- **Only `/brief` has a real settled paid call so far.** The verified on-chain transaction above is one $0.01 `biqMarketBrief` call. `/stablecoins` ($0.02) and `/event-risk` ($0.05) are covered by offline mock tests (signing, routing, prices, receipts) and a live 402 price check, but have **not** been settled with real USDC by this repo. No claim of real paid coverage for those two endpoints is made.
+- **The offline agent demo is a scripted mock, not an LLM.** `createScriptedBiqModel()` follows a fixed policy over tool results; it proves the AI SDK tool loop, parsing, error propagation and receipt flow work end-to-end, not model reasoning quality. The example fixtures are invented for the demo and labelled as such; they are not live market data, and their transaction hashes are synthetic (not on Base, not on Basescan).
+- **Live agent mode is opt-in and was not run in preparing this repo.** No `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` was used and no new USDC was spent. The provider wiring is type-checked and construction-tested with a fake key only; default model ids may need `BIQ_AGENT_MODEL` if a provider retires them. Live mode costs provider tokens plus up to the per-call ceiling on each tool call; the agent loop has no aggregate USD budget beyond the 6-turn limit and per-call $0.05 cap.
+- **Static demo page only.** `docs/demo.html` is a self-contained document for local viewing (GitHub shows its source unless pages are enabled); no hosted demo, video or analytics is included.
 
 ## License
 

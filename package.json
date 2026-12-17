@@ -10,14 +10,17 @@
   },
   "scripts": {
     "demo": "node scripts/demo-402.ts",
+    "demo:agent": "node scripts/agent-demo.ts",
     "probe": "node scripts/probe-402.ts",
     "smoke": "node scripts/smoke-tools.ts",
     "paid": "node scripts/paid-call.ts",
-    "test": "node --test tests/biq-x402.test.ts tests/biq-tools.test.ts",
+    "test": "node --test tests/biq-x402.test.ts tests/biq-tools.test.ts tests/biq-agent.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.122",
+    "@ai-sdk/openai": "4.0.137",
     "@x402/evm": "2.34.0",
     "@x402/fetch": "2.34.0",
     "ai": "7.1.5",

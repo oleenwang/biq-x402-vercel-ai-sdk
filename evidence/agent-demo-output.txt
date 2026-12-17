@@ -1,0 +1,65 @@
+Mode decision: MOCK — default: offline mock model + localhost mock seller (pass --live with provider key + BIQ_PRIVATE_KEY to use a real model)
+Blockchain IQ x402 agent-loop demo — Vercel AI SDK generateText + tool()
+Data: EXAMPLE FIXTURES only (offline localhost mock seller); transaction hashes are synthetic, not on-chain.
+
+Mode: MOCK — offline scripted model + localhost mock seller, no real payment
+Prompt: Which stablecoin on Base has the largest supply right now, and is there any risk event in the next few days I should know about? You have a tiny data budget and three Blockchain IQ tools that buy fresh data per call over x402 in USDC on Base: biqMarketBrief ($0.01), biqStablecoinSupply ($0.02) and biqEventRisk ($0.05). Start with the cheapest fresh overview (biqMarketBrief); if it flags upcoming events, buy the stablecoin snapshot and the event-risk calendar so the answer is grounded. Cite the price and the x402 settlement transaction for every tool call. If a tool is refused or fails, say so plainly instead of guessing.
+
+AI SDK generateText loop finished in 3 step(s):
+
+Step 1  (finishReason=tool-calls)
+  model: Cheapest first: I'll buy the $0.01 market brief to see what is moving and what is on the calendar.
+  tool-call   biqMarketBrief({})   list price $0.01
+  tool-result biqMarketBrief: GET /brief -> HTTP 200, tx 0x3386a68f1e903b443defe2503e9b4ce18096d4f342e42f5e2521fd3d95f8b555, network eip155:8453
+
+Step 2  (finishReason=tool-calls)
+  model: The brief flags high-importance events. I'll buy the $0.02 stablecoin snapshot for the Base supply question and the $0.05 event-risk calendar to check what is scheduled.
+  tool-call   biqStablecoinSupply({})   list price $0.02
+  tool-call   biqEventRisk({})   list price $0.05
+  tool-result biqStablecoinSupply: GET /stablecoins -> HTTP 200, tx 0x596eebe4cf9b788096de1c70fbca1f015db8efd36fca8539d610eb5ec5a45694, network eip155:8453
+  tool-result biqEventRisk: GET /event-risk -> HTTP 200, tx 0x3411ab8a20a14f8dad1be0a691fa3659f8b442aa8d68bbccda16645c083813bb, network eip155:8453
+
+Step 3  (finishReason=stop)
+  model: Answer (grounded in offline example fixtures from the local mock seller - NOT live market data):
+         
+         1) Largest stablecoin supply on Base: USDC. The snapshot reports USDC on Base at 4.40B total supply, ahead of EURC on Base at EUR 185.00M. USDC on Base changed -$1.64M over 7 days and paused=false.
+            Scope: only the tokens in this snapshot are compared; EURC amounts are in euros as minted and are not FX-converted.
+         2) Risk events in the next 7 days: 3 high-importance events out of 5 listed - ECB rate decision (2026-12-17 08:15 ET, importance 3); Bank of Japan rate decision (2026-12-18, importance 3); Consumer Price Index (CPI) (2026-12-18 08:30 ET, importance 3).
+            The market brief flags: 3 high-importance events in the next 48h: ECB rate decision (2026-12-17); Consumer Price Index (CPI) (2026-12-18); Bank of Japan rate decision (2026-12-18).
+         
+         Tool calls, list prices and settlement receipts:
+         - biqMarketBrief: succeeded; $0.01 list price; receipt tx 0x3386a68f1e903b443defe2503e9b4ce18096d4f342e42f5e2521fd3d95f8b555 (synthetic mock hash).
+         - biqStablecoinSupply: succeeded; $0.02 list price; receipt tx 0x596eebe4cf9b788096de1c70fbca1f015db8efd36fca8539d610eb5ec5a45694 (synthetic mock hash).
+         - biqEventRisk: succeeded; $0.05 list price; receipt tx 0x3411ab8a20a14f8dad1be0a691fa3659f8b442aa8d68bbccda16645c083813bb (synthetic mock hash).
+         Simulated list-price total for succeeded mock calls: $0.08 (mock only; no USDC moved).
+
+--- Final answer ------------------------------------------------------------
+Answer (grounded in offline example fixtures from the local mock seller - NOT live market data):
+
+1) Largest stablecoin supply on Base: USDC. The snapshot reports USDC on Base at 4.40B total supply, ahead of EURC on Base at EUR 185.00M. USDC on Base changed -$1.64M over 7 days and paused=false.
+   Scope: only the tokens in this snapshot are compared; EURC amounts are in euros as minted and are not FX-converted.
+2) Risk events in the next 7 days: 3 high-importance events out of 5 listed - ECB rate decision (2026-12-17 08:15 ET, importance 3); Bank of Japan rate decision (2026-12-18, importance 3); Consumer Price Index (CPI) (2026-12-18 08:30 ET, importance 3).
+   The market brief flags: 3 high-importance events in the next 48h: ECB rate decision (2026-12-17); Consumer Price Index (CPI) (2026-12-18); Bank of Japan rate decision (2026-12-18).
+
+Tool calls, list prices and settlement receipts:
+- biqMarketBrief: succeeded; $0.01 list price; receipt tx 0x3386a68f1e903b443defe2503e9b4ce18096d4f342e42f5e2521fd3d95f8b555 (synthetic mock hash).
+- biqStablecoinSupply: succeeded; $0.02 list price; receipt tx 0x596eebe4cf9b788096de1c70fbca1f015db8efd36fca8539d610eb5ec5a45694 (synthetic mock hash).
+- biqEventRisk: succeeded; $0.05 list price; receipt tx 0x3411ab8a20a14f8dad1be0a691fa3659f8b442aa8d68bbccda16645c083813bb (synthetic mock hash).
+Simulated list-price total for succeeded mock calls: $0.08 (mock only; no USDC moved).
+------------------------------------------------------------------------------
+
+Localhost mock seller transcript (127.0.0.1 only):
+   1. GET /brief        402  no payment header  — 402 Payment Required (unpaid probe)
+   2. GET /brief        200  signed  — 200 OK (PAYMENT-SIGNATURE retry, synthetic settlement)
+   3. GET /stablecoins  402  no payment header  — 402 Payment Required (unpaid probe)
+   4. GET /event-risk   402  no payment header  — 402 Payment Required (unpaid probe)
+   5. GET /stablecoins  200  signed  — 200 OK (PAYMENT-SIGNATURE retry, synthetic settlement)
+   6. GET /event-risk   200  signed  — 200 OK (PAYMENT-SIGNATURE retry, synthetic settlement)
+
+Self-check:
+  - AI SDK step loop: 3 model turns, 3 generate calls, 3/3 tools executed
+  - Wire: 6 localhost HTTP requests = 3 x (402 unpaid probe + 200 signed retry)
+  - Simulated list-price total: $0.08 (mock only)
+  - No BIQ_PRIVATE_KEY was read; the throwaway key is unfunded and only used against 127.0.0.1.
+  - No real USDC moved. Fixtures are example data and tx hashes are synthetic mock receipts.
+OK: real generateText() + tool() loop completed: tool-call -> tool-result -> follow-up tool-call -> final text.

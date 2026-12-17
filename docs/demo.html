@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>biq-x402-vercel-ai-sdk — agent loop walkthrough (example data)</title>
+<meta name="description" content="Self-contained static walkthrough of the offline agent loop for the Blockchain IQ x402 tools on Vercel AI SDK. All figures and transaction hashes are example data.">
+<style>
+  :root {
+    --bg: #0b1020;
+    --bg2: #111832;
+    --panel: #151d3a;
+    --panel2: #1b2547;
+    --line: #2a3766;
+    --text: #e8edff;
+    --muted: #9aa8cf;
+    --dim: #7584ad;
+    --accent: #7dd3fc;
+    --accent2: #a78bfa;
+    --gold: #fbbf24;
+    --green: #34d399;
+    --red: #fb7185;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 85% -10%, #1d2b63 0%, transparent 60%),
+                radial-gradient(900px 500px at -10% 20%, #1a2450 0%, transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--mono); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px 64px; }
+  header.hero { padding: 46px 0 20px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  .eyebrow::before { content: ""; width: 26px; height: 1px; background: var(--accent); display: inline-block; }
+  h1 { font-size: clamp(30px, 4.6vw, 50px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 800; }
+  h1 .grad { background: linear-gradient(95deg, var(--accent) 0%, var(--accent2) 55%, var(--gold) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--muted); font-size: 18px; max-width: 780px; margin: 0 0 22px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { border: 1px solid var(--line); background: rgba(21,29,58,.75); color: var(--text); border-radius: 999px; padding: 5px 12px; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .pill.green { border-color: rgba(52,211,153,.45); color: #a7f3d0; }
+  .pill.gold { border-color: rgba(251,191,36,.5); color: #fde68a; }
+  .pill.violet { border-color: rgba(167,139,250,.5); color: #ddd6fe; }
+  .notice {
+    margin: 26px 0 8px; border: 1px solid rgba(251,191,36,.55); border-left: 5px solid var(--gold);
+    background: linear-gradient(180deg, rgba(251,191,36,.12), rgba(251,191,36,.05));
+    border-radius: 12px; padding: 16px 18px;
+  }
+  .notice strong { color: #fde68a; }
+  .notice p { margin: 6px 0 0; color: #e9dfc2; font-size: 14.5px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 8px; }
+  nav.toc a { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; background: rgba(17,24,50,.6); }
+  nav.toc a:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
+  section { margin-top: 42px; }
+  h2 { font-size: 24px; letter-spacing: -0.01em; margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h2 .num { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 600; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 18px; max-width: 860px; }
+  .card { background: linear-gradient(180deg, rgba(21,29,58,.95), rgba(17,24,50,.95)); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.22); }
+  .card + .card { margin-top: 14px; }
+  .question { font-size: 19px; line-height: 1.45; color: #f4f7ff; margin: 0; font-weight: 600; }
+  .question .quote { color: var(--gold); font-family: var(--mono); margin-right: 6px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .tiny { font-size: 12px; }
+  .mono { font-family: var(--mono); }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; border-radius: 5px; padding: 2px 7px; border: 1px solid var(--line); color: var(--muted); background: rgba(11,16,32,.5); vertical-align: middle; }
+  .tag.example { color: #fde68a; border-color: rgba(251,191,36,.55); background: rgba(251,191,36,.08); }
+  .tag.real { color: #a7f3d0; border-color: rgba(52,211,153,.5); background: rgba(52,211,153,.08); }
+  .tag.blue { color: #bae6fd; border-color: rgba(125,211,252,.5); background: rgba(125,211,252,.08); }
+  .tag.red { color: #fecdd3; border-color: rgba(251,113,133,.5); background: rgba(251,113,133,.08); }
+  .flow { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; margin-top: 6px; }
+  .flow-step { display: grid; grid-template-columns: 46px minmax(0,1fr); gap: 14px; align-items: start; }
+  .flow-step .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-weight: 700; color: #07111f; background: linear-gradient(135deg, var(--accent), var(--accent2)); margin: 4px auto 0; box-shadow: 0 0 0 4px rgba(125,211,252,.12); }
+  .flow-step .body { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; margin-bottom: 6px; }
+  .flow-step .body .t { font-weight: 700; font-size: 14.5px; margin-bottom: 3px; }
+  .flow-step .body .d { color: var(--muted); font-size: 13.5px; }
+  .flow-step .body .d code { color: #dbeafe; background: rgba(11,16,32,.55); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .flow-arrow { margin-left: 46px; padding-left: 14px; border-left: 1px dashed rgba(125,211,252,.4); height: 14px; margin-top: -6px; margin-bottom: 6px; }
+  .transcript { display: grid; gap: 14px; }
+  .step { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); }
+  .step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; background: rgba(11,16,32,.45); border-bottom: 1px solid var(--line); }
+  .step-head .n { font-family: var(--mono); color: var(--accent); font-weight: 700; font-size: 13px; }
+  .step-head .title { font-weight: 700; font-size: 15px; }
+  .step-body { padding: 16px 18px 18px; }
+  .model-say { display: flex; gap: 10px; font-size: 14.5px; color: #dbe4ff; margin-bottom: 12px; }
+  .model-say .who { font-family: var(--mono); font-size: 11px; color: var(--accent2); border: 1px solid rgba(167,139,250,.45); border-radius: 5px; padding: 2px 6px; height: fit-content; white-space: nowrap; margin-top: 2px; }
+  .call { border-left: 3px solid var(--accent); background: rgba(125,211,252,.06); border-radius: 0 8px 8px 0; padding: 9px 12px; margin: 8px 0; }
+  .call .line1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: var(--mono); font-size: 13px; }
+  .call .name { color: #e0f2fe; font-weight: 700; }
+  .call .price { color: var(--gold); }
+  .result { border-left: 3px solid var(--green); background: rgba(52,211,153,.06); border-radius: 0 8px 8px 0; padding: 9px 12px; margin: 8px 0; }
+  .result .line1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: var(--mono); font-size: 13px; }
+  .result .name { color: #d1fae5; font-weight: 700; }
+  .hash { font-family: var(--mono); font-size: 11.5px; color: var(--dim); word-break: break-all; display: block; margin-top: 5px; line-height: 1.5; }
+  .hash b { color: var(--muted); font-weight: 500; }
+  .final { background: linear-gradient(180deg, rgba(52,211,153,.09), rgba(52,211,153,.03)); border: 1px solid rgba(52,211,153,.35); border-radius: 10px; padding: 14px 16px; font-size: 14.5px; white-space: pre-wrap; line-height: 1.62; color: #effbf6; }
+  .final .warn { color: #fde68a; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(42,55,102,.7); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .tool-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .tool-card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tool-card .tool-name { font-family: var(--mono); font-size: 14px; font-weight: 700; color: #e0f2fe; }
+  .tool-card .route { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .tool-card .pricebig { font-size: 22px; font-weight: 800; color: var(--gold); letter-spacing: -0.01em; }
+  .tool-card .pricebig small { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .tool-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  pre.snippet { margin: 8px 0 0; padding: 11px 12px; background: rgba(6,10,22,.7); border: 1px solid rgba(42,55,102,.8); border-radius: 8px; overflow-x: auto; font-size: 12px; line-height: 1.55; color: #cfe0ff; }
+  .guard-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .guard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 17px; }
+  .guard .g-title { display: flex; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 5px; font-size: 14.5px; }
+  .guard p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .guard code { color: #dbeafe; font-size: 12.5px; background: rgba(11,16,32,.55); padding: 1px 4px; border-radius: 4px; }
+  .ok { color: var(--green); }
+  .bad { color: var(--red); }
+  .warnc { color: var(--gold); }
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); margin: 18px 0; }
+  footer { margin-top: 46px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12.5px; }
+  footer p { margin: 4px 0; }
+  .nowrap { white-space: nowrap; }
+  @media (max-width: 880px) {
+    .grid-3, .grid-2, .guard-grid { grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 14px 44px; }
+    header.hero { padding-top: 28px; }
+    .card, .tool-card, .step-body, .step-head { padding-left: 14px; padding-right: 14px; }
+    .flow-step { grid-template-columns: 34px minmax(0,1fr); gap: 8px; }
+    .flow-step .dot { width: 28px; height: 28px; font-size: 12px; }
+    .flow-arrow { margin-left: 34px; }
+  }
+  @media print {
+    body { background: #fff; color: #111; }
+    .card, .step, .tool-card, .guard, .flow-step .body { background: #fff; border-color: #bbb; box-shadow: none; }
+    .muted, .sub, .lede, .tool-card p, .guard p { color: #333; }
+    .final { background: #f6fff9; color: #111; }
+    .hash { color: #333; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">Static walkthrough &middot; offline mock run</div>
+  <h1><span class="grad">biq-x402-vercel-ai-sdk</span><br>An agent that buys data per call over x402</h1>
+  <p class="lede">A real Vercel AI SDK <code>generateText()</code> + <code>tool()</code> loop over three Blockchain IQ tools that pay USDC on Base per request. This page shows the <strong>offline mock run</strong>: a scripted model, a localhost x402 seller and labelled example data.</p>
+  <div class="pills">
+    <span class="pill">ai 7.1.5 &middot; @ai-sdk/openai &middot; @ai-sdk/anthropic</span>
+    <span class="pill">x402 v2 &middot; exact</span>
+    <span class="pill">eip155:8453 &middot; USDC on Base</span>
+    <span class="pill green">$0.05 max per call</span>
+    <span class="pill violet">37 offline tests</span>
+    <span class="pill gold">example data only</span>
+  </div>
+</header>
+
+<div class="notice" role="note">
+  <strong>EXAMPLE DATA &mdash; NOT LIVE MARKET DATA.</strong>
+  <p>Every market figure, event and transaction hash on this page comes from the offline mock run. The figures are invented fixtures and the <code>0x&hellip;</code> hashes shown as mock receipts are synthetic (SHA-256 of a mock label, <strong>not on Base and not on Basescan</strong>). The only real settled payment in this repository is the earlier $0.01 <code>/brief</code> transaction linked in section 7; <code>/stablecoins</code> and <code>/event-risk</code> have not been settled with real USDC.</p>
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <a href="#question">1. Question</a>
+  <a href="#wire">2. One paid tool call</a>
+  <a href="#transcript">3. Agent transcript</a>
+  <a href="#tools">4. Three tools &amp; example outputs</a>
+  <a href="#guards">5. Guardrails</a>
+  <a href="#wire-log">6. Localhost wire log</a>
+  <a href="#real">7. What is real vs example</a>
+</nav>
+
+<section id="question">
+  <h2><span class="num">01</span>The question</h2>
+  <p class="sub">The same prompt goes to the scripted offline model and, with <code>--live</code> plus keys, to a real provider model. The model decides which tools are worth buying; the client code, not the model, enforces what may be paid.</p>
+  <div class="card">
+    <p class="question"><span class="quote">&gt;</span>Which stablecoin on Base has the largest supply right now, and is there any risk event in the next few days I should know about?</p>
+    <div class="divider"></div>
+    <p class="small muted" style="margin:0">Tool menu offered to the model: <span class="mono">biqMarketBrief</span> ($0.01, <span class="mono">GET /brief</span>) &middot; <span class="mono">biqStablecoinSupply</span> ($0.02, <span class="mono">GET /stablecoins</span>) &middot; <span class="mono">biqEventRisk</span> ($0.05, <span class="mono">GET /event-risk</span>). Each tool has a zod schema of <span class="mono">{}</span> and returns the data plus the x402 receipt.</p>
+  </div>
+</section>
+
+<section id="wire">
+  <h2><span class="num">02</span>How one paid tool call works</h2>
+  <p class="sub">Every tool execution goes through <code>biqPaidGet()</code> in <code>src/biq-x402.ts</code>. The offline demo runs this whole path for real &mdash; only the seller is localhost and the data is a fixture. The step marked <span class="tag example">example</span> is where real mode would settle on Base.</p>
+  <div class="card">
+    <div class="flow">
+      <div class="flow-step"><div class="dot">1</div><div class="body"><div class="t">Model emits a tool-call</div><div class="d">AI SDK parses <code>{ toolCallId, toolName: "biqMarketBrief", input: "{}" }</code> and validates the arguments against the tool's zod schema (unknown fields are stripped).</div></div></div>
+      <div class="flow-arrow"></div>
+      <div class="flow-step"><div class="dot">2</div><div class="body"><div class="t">Unpaid GET</div><div class="d"><code>GET /brief</code> with no <code>PAYMENT-SIGNATURE</code>. The seller answers <code>402 Payment Required</code> with a base64 JSON <code>PAYMENT-REQUIRED</code> challenge (v2, Base rail <code>amount=10000</code> = $0.01).</div></div></div>
+      <div class="flow-arrow"></div>
+      <div class="flow-step"><div class="dot">3</div><div class="body"><div class="t">Client-side policy decides before anything is signed</div><div class="d"><code>@x402/fetch</code> + <code>@x402/evm</code> check the challenge against fixed rules: <code>scheme=exact</code>, <code>network=eip155:8453</code>, asset = USDC on Base, recipient = BIQ Base <code>payTo</code> allowlist, and USD value of this one payment &le; <code>$0.05</code>. A mismatch throws; nothing is signed or retried.</div></div></div>
+      <div class="flow-arrow"></div>
+      <div class="flow-step"><div class="dot">4</div><div class="body"><div class="t">Sign the seller's exact terms locally</div><div class="d"><code>ExactEvmScheme</code> signs an EIP-3009 <code>transferWithAuthorization</code> for exactly <code>10000</code> atomic USDC to the allowlisted <code>payTo</code>. No ETH needed: the facilitator submits settlement. The payer key stays local and is never logged.</div></div></div>
+      <div class="flow-arrow"></div>
+      <div class="flow-step"><div class="dot">5</div><div class="body"><div class="t">Retry once with <code>PAYMENT-SIGNATURE</code> &rarr; <code>200</code> + data + receipt <span class="tag example">example</span></div><div class="d">Real mode: Blockchain IQ + facilitator verify and settle on Base, returning the resource JSON and a <code>PAYMENT-RESPONSE</code> header with the settlement tx. Offline mock: the localhost seller returns a labelled fixture and a synthetic receipt hash. A non-2xx response or a receipt with <code>success=false</code> throws instead of pretending success.</div></div></div>
+      <div class="flow-arrow"></div>
+      <div class="flow-step"><div class="dot">6</div><div class="body"><div class="t">Tool result goes back to the model</div><div class="d">AI SDK wraps the paid response as <code>{ path, url, status, data, paymentResponse, transaction, network, payer }</code> and adds it to the next prompt as a <code>tool-result</code>. The model then decides whether to stop or buy more data. A thrown error arrives as <code>error-text</code> and is reported, never counted as a purchase.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="transcript">
+  <h2><span class="num">03</span>Agent transcript <span class="tag example">offline mock</span></h2>
+  <p class="sub">Captured from <code>pnpm demo:agent</code> (<code>evidence/agent-demo-output.txt</code>). The model here is AI SDK's <code>MockLanguageModelV3</code> running a deterministic scripted policy &mdash; not an LLM. The loop, tool-call parsing, tool execution, x402 signing and error propagation are real.</p>
+  <div class="transcript">
+    <article class="step">
+      <div class="step-head"><span class="n">STEP 1</span><span class="title">Cheapest first: buy the $0.01 market brief</span><span class="tag blue">finishReason=tool-calls</span></div>
+      <div class="step-body">
+        <div class="model-say"><span class="who">MODEL</span><span>Cheapest first: I'll buy the $0.01 market brief to see what is moving and what is on the calendar.</span></div>
+        <div class="call"><div class="line1"><span class="tag blue">tool-call</span><span class="name">biqMarketBrief({})</span><span class="price">list price $0.01</span></div></div>
+        <div class="result"><div class="line1"><span class="tag real">tool-result</span><span class="name">biqMarketBrief</span><span>GET /brief &rarr; HTTP 200</span><span class="muted">network eip155:8453</span><span class="tag example">synthetic receipt</span></div><span class="hash"><b>tx</b> 0x3386a68f1e903b443defe2503e9b4ce18096d4f342e42f5e2521fd3d95f8b555</span></div>
+        <p class="small muted" style="margin:10px 0 0">Model-facing fixture summary: BTC $42,873.52 (&minus;4.95% 24h), ETH $1,284.36 (&minus;5.14%), SOL $83.41 (&minus;3.37%), XRP $1.84 (&minus;1.20%); flags say 3 high-importance events in the next 48h.</p>
+      </div>
+    </article>
+    <article class="step">
+      <div class="step-head"><span class="n">STEP 2</span><span class="title">The brief flags events, so buy the two deeper datasets in parallel</span><span class="tag blue">finishReason=tool-calls</span></div>
+      <div class="step-body">
+        <div class="model-say"><span class="who">MODEL</span><span>The brief flags high-importance events. I'll buy the $0.02 stablecoin snapshot for the Base supply question and the $0.05 event-risk calendar to check what is scheduled.</span></div>
+        <div class="call"><div class="line1"><span class="tag blue">tool-call</span><span class="name">biqStablecoinSupply({})</span><span class="price">list price $0.02</span></div></div>
+        <div class="call"><div class="line1"><span class="tag blue">tool-call</span><span class="name">biqEventRisk({})</span><span class="price">list price $0.05</span></div></div>
+        <div class="result"><div class="line1"><span class="tag real">tool-result</span><span class="name">biqStablecoinSupply</span><span>GET /stablecoins &rarr; HTTP 200</span><span class="tag example">synthetic receipt</span></div><span class="hash"><b>tx</b> 0x596eebe4cf9b788096de1c70fbca1f015db8efd36fca8539d610eb5ec5a45694</span></div>
+        <div class="result"><div class="line1"><span class="tag real">tool-result</span><span class="name">biqEventRisk</span><span>GET /event-risk &rarr; HTTP 200</span><span class="tag example">synthetic receipt</span></div><span class="hash"><b>tx</b> 0x3411ab8a20a14f8dad1be0a691fa3659f8b442aa8d68bbccda16645c083813bb</span></div>
+        <p class="small muted" style="margin:10px 0 0">Each call hit the localhost seller twice: an unpaid <code>402</code>, then a signed retry for exactly <code>20000</code> and <code>50000</code> atomic USDC respectively.</p>
+      </div>
+    </article>
+    <article class="step">
+      <div class="step-head"><span class="n">STEP 3</span><span class="title">Final answer, grounded in the tool results it received</span><span class="tag real">finishReason=stop</span></div>
+      <div class="step-body">
+        <div class="final">Answer (grounded in offline example fixtures from the local mock seller - <span class="warn">NOT live market data</span>):
+
+1) Largest stablecoin supply on Base: <strong>USDC</strong>. The snapshot reports USDC on Base at 4.40B total supply, ahead of EURC on Base at EUR 185.00M. USDC on Base changed -$1.64M over 7 days and paused=false.
+   Scope: only the tokens in this snapshot are compared; EURC amounts are in euros as minted and are not FX-converted.
+2) Risk events in the next 7 days: 3 high-importance events out of 5 listed - ECB rate decision (2026-12-17 08:15 ET, importance 3); Bank of Japan rate decision (2026-12-18, importance 3); Consumer Price Index (CPI) (2026-12-18 08:30 ET, importance 3).
+   The market brief flags: 3 high-importance events in the next 48h: ECB rate decision (2026-12-17); Consumer Price Index (CPI) (2026-12-18); Bank of Japan rate decision (2026-12-18).
+
+Tool calls, list prices and settlement receipts:
+- biqMarketBrief: succeeded; $0.01 list price; receipt tx 0x3386a68f1e903b443defe2503e9b4ce18096d4f342e42f5e2521fd3d95f8b555 (synthetic mock hash).
+- biqStablecoinSupply: succeeded; $0.02 list price; receipt tx 0x596eebe4cf9b788096de1c70fbca1f015db8efd36fca8539d610eb5ec5a45694 (synthetic mock hash).
+- biqEventRisk: succeeded; $0.05 list price; receipt tx 0x3411ab8a20a14f8dad1be0a691fa3659f8b442aa8d68bbccda16645c083813bb (synthetic mock hash).
+Simulated list-price total for succeeded mock calls: $0.08 (mock only; no USDC moved).</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="tools">
+  <h2><span class="num">04</span>Three tools and their example outputs</h2>
+  <p class="sub">The same three <code>tool()</code> definitions are exported by <code>createBiqTools()</code> for real agents. Prices below are the live Base list prices checked on 2026-12-17; the payload contents are <strong>offline example fixtures</strong> shaped like the public Blockchain IQ catalog examples.</p>
+  <div class="grid-3">
+    <div class="tool-card">
+      <div class="top"><span class="tool-name">biqMarketBrief</span><span class="tag example">example data</span></div>
+      <div class="route">tool() &rarr; biqPaidGet("/brief")</div>
+      <div><span class="pricebig">$0.01</span> <small class="muted">/ call &middot; 10000 atomic</small></div>
+      <p>BTC/ETH/SOL/XRP prices and 24h/7d/30d moves, scheduled macro and crypto events for the next 48h, and short risk flags.</p>
+      <pre class="snippet">{
+  "asOf": "2026-12-17T03:00:00.000Z",
+  "coins": [
+    { "symbol": "btc", "price": 42873.52, "change24h": -4.95 },
+    { "symbol": "eth", "price": 1284.36, "change24h": -5.14 }
+  ],
+  "flags": ["3 high-importance events in the next 48h: ..."]
+}</pre>
+      <p class="tiny">Receipt (synthetic): <span class="mono">0x3386a68f&hellip;f8b555</span></p>
+    </div>
+    <div class="tool-card">
+      <div class="top"><span class="tool-name">biqStablecoinSupply</span><span class="tag example">example data</span></div>
+      <div class="route">tool() &rarr; biqPaidGet("/stablecoins")</div>
+      <div><span class="pricebig">$0.02</span> <small class="muted">/ call &middot; 20000 atomic</small></div>
+      <p>Circle USDC and EURC supply and control snapshot by chain: supply changes, net issuance, mint/burn counts, paused flag, roles, blacklist count, last control event.</p>
+      <pre class="snippet">{
+  "chain": "base", "token": "USDC",
+  "totalSupply": 4404196677.18,
+  "supplyChange": { "d1": 12780680.9, "d7": -1642516.69 },
+  "paused": false,
+  "blacklist": { "current": 503, "adds30d": 11 }
+}</pre>
+      <p class="tiny">Receipt (synthetic): <span class="mono">0x596eebe4&hellip;a45694</span></p>
+    </div>
+    <div class="tool-card">
+      <div class="top"><span class="tool-name">biqEventRisk</span><span class="tag example">example data</span></div>
+      <div class="route">tool() &rarr; biqPaidGet("/event-risk")</div>
+      <div><span class="pricebig">$0.05</span> <small class="muted">/ call &middot; 50000 atomic</small></div>
+      <p>Dated event-risk calendar seven days ahead by default: US data releases, central bank decisions, Treasury auctions, crypto and regulatory milestones with official sources.</p>
+      <pre class="snippet">{
+  "from": "2026-12-17", "days": 7,
+  "highImportance": 3,
+  "events": [
+    { "date": "2026-12-18", "time": "08:30", "title": "Consumer Price Index (CPI)", "importance": 3 }
+  ]
+}</pre>
+      <p class="tiny">Receipt (synthetic): <span class="mono">0x3411ab8a&hellip;3813bb</span></p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Example output detail &mdash; <code>/stablecoins</code> <span class="tag example">fixture rows</span></h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>chain</th><th>token</th><th class="num">totalSupply (token units)</th><th class="num">7-day supply change</th><th class="num">paused</th><th class="num">blacklist current</th></tr></thead>
+        <tbody>
+          <tr><td>ethereum</td><td>USDC</td><td class="num">24,100,000,000</td><td class="num">-48.20M</td><td class="num">false</td><td class="num">341</td></tr>
+          <tr style="background:rgba(125,211,252,.06)"><td><strong>base</strong></td><td><strong>USDC</strong></td><td class="num"><strong>4,404,196,677.18</strong></td><td class="num">-1.64M</td><td class="num">false</td><td class="num">503</td></tr>
+          <tr><td>arbitrum</td><td>USDC</td><td class="num">1,850,000,000</td><td class="num">+18.40M</td><td class="num">false</td><td class="num">27</td></tr>
+          <tr><td>ethereum</td><td>EURC</td><td class="num">310,000,000 (EUR)</td><td class="num">+EUR 2.60M</td><td class="num">false</td><td class="num">4</td></tr>
+          <tr style="background:rgba(125,211,252,.06)"><td><strong>base</strong></td><td><strong>EURC</strong></td><td class="num"><strong>185,000,000 (EUR)</strong></td><td class="num">+EUR 1.20M</td><td class="num">false</td><td class="num">2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">On Base, USDC (4.40B dollars) is larger than EURC (185.00M euros). Amounts are token units; EURC is in euros as minted and is not FX-converted. Only the tokens in this snapshot are compared. All rows are invented example data.</p>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Example output detail &mdash; <code>/event-risk</code> <span class="tag example">fixture rows</span></h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>date</th><th>time (ET)</th><th>category</th><th>region</th><th>event</th><th class="num">importance</th><th>source</th></tr></thead>
+        <tbody>
+          <tr><td>2026-12-17</td><td>08:15</td><td>Monetary</td><td>EU</td><td>ECB rate decision</td><td class="num">3</td><td>ECB</td></tr>
+          <tr><td>2026-12-18</td><td>TBD</td><td>Monetary</td><td>JP</td><td>Bank of Japan rate decision</td><td class="num">3</td><td>Bank of Japan</td></tr>
+          <tr><td>2026-12-18</td><td>08:30</td><td>Macro</td><td>US</td><td>Consumer Price Index (CPI)</td><td class="num">3</td><td>FRED</td></tr>
+          <tr><td>2026-12-21</td><td>11:30</td><td>Treasury</td><td>US</td><td>13-week and 26-week bill auctions</td><td class="num">2</td><td>US Treasury</td></tr>
+          <tr><td>2026-12-22</td><td>&mdash;</td><td>Regulatory</td><td>EU</td><td>MiCA transitional-period reporting milestone (example)</td><td class="num">2</td><td>ESMA</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">5 events, 3 of importance 3. These dates, titles and numbers are invented example fixtures for the offline demo &mdash; not a calendar of real upcoming events. Diagnostic fields such as <code>id</code>, <code>firm</code>, <code>sourceUrl</code>, <code>netIssuance7d</code> and role addresses are omitted here for readability; the fixtures in <code>src/biq-fixtures.ts</code> include them.</p>
+  </div>
+</section>
+
+<section id="guards">
+  <h2><span class="num">05</span>Guardrails: the model proposes, the client enforces</h2>
+  <p class="sub">The agent loop does not add a payment path. Every tool execution goes through <code>biqPaidGet()</code>; the same guards are verified by the offline tests, both before and during the loop.</p>
+  <div class="guard-grid">
+    <div class="guard"><div class="g-title"><span class="warnc">&#9679;</span> Per-call ceiling: $0.05</div><p><code>BIQ_DEFAULT_MAX_USD_PER_CALL = "$0.05"</code> is passed to <code>@x402/core</code> <code>setSpendControls({ maxAmountPerPayment })</code> and enforced <strong>before</strong> an authorization is created or signed. A challenge above it throws and the mock seller sees only the unpaid request. The agent test prices <code>/event-risk</code> at <code>50001</code> atomic ($0.050001): refused, no signature.</p></div>
+    <div class="guard"><div class="g-title"><span class="warnc">&#9679;</span> Exact rail, pinned asset, allowlisted payee</div><p><code>registerPolicy</code> accepts only <code>scheme=exact</code>, <code>network=eip155:8453</code>, asset <code>0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code> (USDC on Base) and <code>payTo=0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e</code>. Other rails (Solana, Polygon), other assets or a different recipient are refused before signing.</p></div>
+    <div class="guard"><div class="g-title"><span class="warnc">&#9679;</span> Model arguments cannot redirect a purchase</div><p>All three tools take <code>z.object({})</code>. Unknown/extra fields such as <code>{"path": "/event-risk", "amount": "50000"}</code> are stripped; the call still buys only <code>/brief</code> for <code>10000</code> atomic. Unknown tool names and malformed JSON arguments are rejected by AI SDK validation before <code>execute()</code> runs &mdash; the seller sees zero requests and the error is passed back to the model.</p></div>
+    <div class="guard"><div class="g-title"><span class="warnc">&#9679;</span> Errors are surfaced, never reported as settled</div><p>A non-2xx response (including a 503 after the signed retry), a <code>PAYMENT-RESPONSE</code> with <code>success=false</code>, an undecodable challenge or a missing/malformed key all throw. Missing receipts decode to <code>transaction: null</code>, never a guessed hash. In the loop the error is a <code>tool-error</code> the model must report; the scripted model totals only the purchases that actually succeeded.</p></div>
+    <div class="guard"><div class="g-title"><span class="warnc">&#9679;</span> Offline runs are $0 and key-free</div><p><code>pnpm demo:agent</code> is offline by default even if provider keys are exported. It generates a fresh unfunded random key per process for localhost EIP-3009 signing, never reads <code>BIQ_PRIVATE_KEY</code>, and never opens a non-loopback connection. <code>--mock</code> always wins.</p></div>
+    <div class="guard"><div class="g-title"><span class="warnc">&#9679;</span> Live mode is explicit and bounded per call</div><p><code>pnpm demo:agent -- --live</code> requires <code>OPENAI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code> <strong>and</strong> a well-formed <code>BIQ_PRIVATE_KEY</code>; if either is missing it prints why and stays offline. Loop limit is 6 model turns. List prices total $0.08 if each tool is called once; this is not an aggregate budget, so lower <code>maxAmountPerPayment</code> or expose fewer tools for a tighter cap.</p></div>
+  </div>
+</section>
+
+<section id="wire-log">
+  <h2><span class="num">06</span>Localhost wire log <span class="tag example">captured from the mock run</span></h2>
+  <p class="sub">Six HTTP requests on <code>127.0.0.1</code>: each of the three resources gets one unpaid probe followed by one signed retry. The signed retry authorizes exactly the list price in atomic USDC.</p>
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th class="num">#</th><th>method &amp; path</th><th>status</th><th>payment header</th><th class="num">authorized atomic USDC</th><th>what it means</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="mono">GET /brief</td><td class="mono">402</td><td>none</td><td class="num">&mdash;</td><td>unpaid probe; challenge <code>10000</code> = $0.01</td></tr>
+        <tr><td class="num">2</td><td class="mono">GET /brief</td><td class="mono">200</td><td>PAYMENT-SIGNATURE</td><td class="num">10000</td><td>signed retry; fixture + synthetic receipt</td></tr>
+        <tr><td class="num">3</td><td class="mono">GET /stablecoins</td><td class="mono">402</td><td>none</td><td class="num">&mdash;</td><td>unpaid probe; challenge <code>20000</code> = $0.02</td></tr>
+        <tr><td class="num">4</td><td class="mono">GET /event-risk</td><td class="mono">402</td><td>none</td><td class="num">&mdash;</td><td>unpaid probe; challenge <code>50000</code> = $0.05</td></tr>
+        <tr><td class="num">5</td><td class="mono">GET /stablecoins</td><td class="mono">200</td><td>PAYMENT-SIGNATURE</td><td class="num">20000</td><td>signed retry; fixture + synthetic receipt</td></tr>
+        <tr><td class="num">6</td><td class="mono">GET /event-risk</td><td class="mono">200</td><td>PAYMENT-SIGNATURE</td><td class="num">50000</td><td>signed retry; fixture + synthetic receipt</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="5" class="small muted" style="padding-top:12px">Simulated list-price total for the three succeeded mock calls</td><td class="mono warnc" style="padding-top:12px">$0.08 (mock only)</td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section id="real">
+  <h2><span class="num">07</span>What is real, what is example, what is not claimed</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3><span class="tag real">real &amp; verified</span> In this repository</h3>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; color:var(--muted); line-height:1.7">
+        <li><strong>The integration code and guardrails:</strong> <code>src/biq-x402.ts</code>, <code>src/biq-tools.ts</code>, <code>src/biq-agent.ts</code>; <code>generateText()</code> + <code>tool()</code> from <code>ai@7.1.5</code>.</li>
+        <li><strong>37 offline tests</strong> (13 new for the agent loop) through the real <code>@x402/fetch</code>, <code>@x402/evm</code>, <code>viem</code>, <code>ai</code>/<code>zod</code> code paths, using only throwaway localhost keys and local mock sellers. CI runs them on Node 22.18 and 24, plus the offline demo.</li>
+        <li><strong>Live 402 price check on 2026-12-17:</strong> unpaid GETs returned HTTP 402 for all three Base rails: <code>/brief</code> 10000 ($0.01), <code>/stablecoins</code> 20000 ($0.02), <code>/event-risk</code> 50000 ($0.05). No payment was made by that check.</li>
+        <li><strong>One real settled paid call:</strong> <code>biqMarketBrief</code> &rarr; <code>GET /brief</code>, $0.01 (10000 atomic USDC on Base), HTTP 200, paid 2026-12-16. Transaction <a href="https://basescan.org/tx/0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285" rel="noopener noreferrer"><span class="mono">0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285</span></a>, Base block 71226437, receipt <code>status=1</code>. This is the only real paid transaction in the repo.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag example">example / mock</span> Everything marked on this page</h3>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; color:var(--muted); line-height:1.7">
+        <li><strong>All market figures and events</strong> shown in sections 3&ndash;6 (prices, supplies, event dates, blacklist counts, roles): invented offline fixtures in <code>src/biq-fixtures.ts</code>, flagged <code>fixture: true</code>. Not live Blockchain IQ data and not investment advice.</li>
+        <li><strong>The three mock receipts</strong> <span class="mono">0x3386&hellip;</span>, <span class="mono">0x596e&hellip;</span>, <span class="mono">0x3411&hellip;</span>: synthetic SHA-256 labels. They do not exist on Base.</li>
+        <li><strong>The &ldquo;model&rdquo; in the default demo:</strong> a deterministic <code>MockLanguageModelV3</code> policy, not an LLM and not evidence of model reasoning quality. It shows the real tool loop, parsing, error propagation and receipt flow.</li>
+        <li><strong>The $0.08 total:</strong> simulated list prices for succeeded mock calls. No USDC moved in preparing this demo.</li>
+      </ul>
+      <div class="divider"></div>
+      <h3><span class="tag red">not claimed</span> Limits</h3>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; color:var(--muted); line-height:1.7">
+        <li><code>/stablecoins</code> and <code>/event-risk</code> have <strong>not</strong> been settled with real USDC here; their live coverage is only the HTTP 402 price check and offline mock tests.</li>
+        <li>No real provider model was called to prepare this repository; <code>--live</code> mode is opt-in, type-checked and construction-tested with a fake key, but not exercised in CI or by the author.</li>
+        <li>No stars, users, audit, uptime or revenue claims. This is a static document; only the linked Basescan transaction is real on-chain data.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>biq-x402-vercel-ai-sdk</strong> &middot; MIT &middot; built for the Blockchain IQ Happy Holidays Build Contest, Vercel AI SDK slot.</p>
+  <p>Reproduce this page: <code>pnpm install --frozen-lockfile</code> &rarr; <code>pnpm demo:agent</code> (offline, $0) &rarr; <code>pnpm test</code> (37 offline tests). Full transcript: <code>evidence/agent-demo-output.txt</code>. Source: <code>src/biq-agent.ts</code>, <code>src/biq-fixtures.ts</code>, <code>scripts/agent-demo.ts</code>, <code>tests/biq-agent.test.ts</code>.</p>
+  <p>This file is self-contained: no external scripts, fonts, images or trackers. All figures and synthetic hashes are example data.</p>
+</footer>
+
+</div>
+</body>
+</html>
