@@ -1,0 +1,96 @@
+{
+  "path": "/brief",
+  "url": "https://www.blockchainiq.co/api/x402/v1/brief",
+  "status": 200,
+  "data": {
+    "source": "Blockchain IQ",
+    "disclaimer": "Market data and analysis, not investment advice.",
+    "terms": "https://www.blockchainiq.co/terms",
+    "flagCount": 1,
+    "eventCount": 4,
+    "data": {
+      "asOf": "2026-12-16T15:41:01.953Z",
+      "coins": [
+        {
+          "coinId": "bitcoin",
+          "symbol": "btc",
+          "price": 42873.524999999994,
+          "change24h": -4.945298155564959,
+          "change7d": -15.18247080549232,
+          "change30d": -34.00725155548876,
+          "marketCapRank": 1,
+          "priceSource": "biq"
+        },
+        {
+          "coinId": "ethereum",
+          "symbol": "eth",
+          "price": 1315.6100000000001,
+          "change24h": -5.426791452413504,
+          "change7d": -13.434173422393913,
+          "change30d": -27.71906792962986,
+          "marketCapRank": 3,
+          "priceSource": "biq"
+        },
+        {
+          "coinId": "solana",
+          "symbol": "sol",
+          "price": 53.980000000000004,
+          "change24h": -3.3222888868988942,
+          "change7d": -14.189598374456603,
+          "change30d": -25.427623805903544,
+          "marketCapRank": 7,
+          "priceSource": "biq"
+        },
+        {
+          "coinId": "ripple",
+          "symbol": "xrp",
+          "price": 0.72165,
+          "change24h": -3.9017244823223884,
+          "change7d": -12.96625628870638,
+          "change30d": -24.247106050745547,
+          "marketCapRank": 6,
+          "priceSource": "biq"
+        }
+      ],
+      "events": [
+        {
+          "date": "2026-12-16",
+          "time": "08:30",
+          "title": "US retail sales",
+          "category": "Macro",
+          "importance": 2
+        },
+        {
+          "date": "2026-12-17",
+          "time": "13:25",
+          "title": "Cronos Proposal 38 vote closes (CRO reserve burn, end of minting)",
+          "category": "Crypto",
+          "importance": 2
+        },
+        {
+          "date": "2026-12-17",
+          "time": null,
+          "title": "ECB rate decision",
+          "category": "Monetary",
+          "importance": 3
+        },
+        {
+          "date": "2026-12-18",
+          "time": null,
+          "title": "Bank of Japan rate decision",
+          "category": "Monetary",
+          "importance": 3
+        }
+      ],
+      "flags": [
+        "2 high-importance events in the next 48h: ECB rate decision (2026-12-17); Bank of Japan rate decision (2026-12-18)"
+      ]
+    }
+  },
+  "paymentResponse": "eyJzdWNjZXNzIjp0cnVlLCJwYXllciI6IjB4N0QzMTQyNDc1YjdmMUU1OTkwOGY0NDk5MDI2N2JBMDZhQkVCN0I4RCIsInRyYW5zYWN0aW9uIjoiMHhjNDYyMDViYzc0YzVkZTBmZjVkODBkZjYzYWQzYmQwNzYyMWI2OTQ4NGU3YmNmMGE1NjZkMjYwNTAyYjY4Mjg1IiwibmV0d29yayI6ImVpcDE1NTo4NDUzIn0=",
+  "transaction": "0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285",
+  "network": "eip155:8453",
+  "payer": "0x7D3142475b7f1E59908f44990267bA06aBEB7B8D"
+}
+
+Settled on Base: https://basescan.org/tx/0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285
