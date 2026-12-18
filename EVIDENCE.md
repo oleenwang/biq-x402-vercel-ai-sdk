@@ -199,3 +199,19 @@ pnpm smoke
 Everything in that block is offline and free. Only `pnpm paid` and
 `pnpm demo:agent -- --live` can spend real USDC, and neither is run by CI or
 by the tests.
+
+## 8. Money accounting
+
+| Item | Amount |
+|---|---|
+| Money **we** spent building this entry | **$0.00** |
+| Contest-entry payments made once, by the team wallet | **$0.04** in total: `$0.01` for `/brief` (tx `0xc46205bc…b68285`) and `$0.03` for `/oracle/price/cbBTC` (tx `0x9700195f…3d51c`) |
+| Income this repository has generated | **$0.00** |
+| Cost of one live `pnpm paid` run for a judge | $0.01 (USDC on Base) |
+| Cost of `pnpm verdict`, `pnpm test`, `pnpm demo:agent`, `pnpm oracle:verify` | $0.00 (offline) |
+
+Every command listed in section 7 is free: it either runs entirely offline or
+reads recorded captures. Only `pnpm paid` and `pnpm demo:agent -- --live`
+can move USDC, and neither was run while preparing this evidence. No transfer,
+no KYC, no subscription and no charge of any kind was made beyond the two
+contest-entry payments above.

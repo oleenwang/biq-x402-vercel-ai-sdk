@@ -613,3 +613,15 @@ tsconfig.json                strict TypeScript config (noEmit, erasable syntax f
 ## License
 
 MIT — see [LICENSE](./LICENSE).
+
+## Money
+
+| Item | Amount |
+|---|---|
+| Money **we** spent building this entry | **$0.00** |
+| Contest-entry payments (once, team wallet) | **$0.04** — `$0.01` `/brief`, `$0.03` `/oracle/price/cbBTC` |
+| Income this repository has generated | **$0.00** |
+
+Every command in the judge path above is free and offline. Only `pnpm paid`
+and `pnpm demo:agent -- --live` can spend USDC; see
+[`EVIDENCE.md`](./EVIDENCE.md) section 8.
