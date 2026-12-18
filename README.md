@@ -5,7 +5,7 @@
 [![CI](https://github.com/oleenwang/biq-x402-vercel-ai-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/oleenwang/biq-x402-vercel-ai-sdk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](https://nodejs.org/)
-[![Tests](https://img.shields.io/badge/offline%20tests-37%20passing-2ea44f.svg)](#tests-and-ci)
+[![Tests](https://img.shields.io/badge/offline%20tests-58%20passing-2ea44f.svg)](#tests-and-ci)
 
 Vercel AI SDK tools that let an agent buy [Blockchain IQ](https://www.blockchainiq.co/agents) crypto and macro data **per call** over **x402 v2**, paying **USDC on Base**. No account, no API key, no subscription: the wallet signs one EIP-3009 authorization for the exact challenge it was given.
 
@@ -14,6 +14,44 @@ Built for the **Blockchain IQ Happy Holidays Build Contest — Vercel AI SDK slo
 > A tool can spend real USDC when you call it with a funded `BIQ_PRIVATE_KEY`. `demo`, `demo:agent` (offline mock mode, the default), `probe`, `smoke`, `test`, `typecheck` and `build` are all free and never send a real payment. Only `paid` and `demo:agent -- --live` can move USDC.
 
 **Static walkthrough:** open [`docs/demo.html`](./docs/demo.html) in a browser for a self-contained page showing the 402 → signed retry → 200 flow, the three tools' example outputs and the offline agent transcript. Every number and transaction hash on that page is labelled **example data** (offline fixtures, synthetic hashes).
+
+## Judges' quickstart (5 minutes)
+
+| | |
+|---|---|
+| **Slot** | Vercel AI SDK |
+| **Repo** | <https://github.com/oleenwang/biq-x402-vercel-ai-sdk> (public, MIT) |
+| **Payout wallet (Base)** | `0x7D3142475b7f1E59908f44990267bA06aBEB7B8D` |
+| **Commitment** | The repository stays public for at least 90 days after payment. |
+
+```sh
+git clone https://github.com/oleenwang/biq-x402-vercel-ai-sdk && cd biq-x402-vercel-ai-sdk
+pnpm install --frozen-lockfile     # Node >= 22.18
+pnpm test                          # 58 offline tests: no network, no key, no USDC
+pnpm typecheck                     # tsc --noEmit
+pnpm oracle:verify                 # ECDSA + ML-DSA-65 + SLH-DSA-SHA2-128f over a REAL capture -> VERIFIED
+export BIQ_PRIVATE_KEY=0x...       # your own funded Base wallet (USDC only; no ETH needed)
+pnpm paid                          # ONE real paid call: GET /brief, $0.01 USDC on Base
+```
+
+Expected `pnpm paid` output: `status 200`, `$0.0100` paid on `eip155:8453`, a settlement `transaction` hash and your `payer` address. No key? `pnpm demo` still fetches the live 402 challenge for free.
+
+**Real paid calls already settled on Base mainnet**
+
+| When | Resource | Price | Transaction |
+|---|---|---|---|
+| 2026-12-16 | `GET /brief` through `biqMarketBrief` (`pnpm paid`) | $0.01 | [`0xc46205bc…b68285`](https://basescan.org/tx/0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285) |
+| 2026-12-18 | `GET /oracle/price/cbBTC` — Signed Oracle | $0.03 | [`0x9700195f…793d51c`](https://basescan.org/tx/0x9700195f10f1a635f08284131c3e293a721243f312fed519ba224c707793d51c) |
+
+### How the judging criteria map to this repo
+
+| Criterion | Where to look |
+|---|---|
+| **Payment handling** (technical) | `src/biq-x402.ts`: real x402 v2 flow — 402 challenge → EIP-3009 authorization signed locally → retry with `PAYMENT-SIGNATURE` → 200 + receipt. Per-call ceiling `$0.05`, `payTo` allowlist, exact network + USDC asset pin, all enforced *before* signing (`@x402/core` spend controls + policy). Tests: `tests/biq-x402.test.ts`. Settled txs above. |
+| **Error handling** (technical) | non-2xx throws with status + body excerpt; a `success=false` receipt throws; missing/malformed key throws before any request; over-cap or wrong-recipient challenges throw with nothing signed; malformed JSON becomes bounded `{ raw }`. Tests: `tests/biq-x402.test.ts`, `tests/biq-tools.test.ts`, `tests/biq-agent.test.ts`. |
+| **No secrets** (technical) | Nothing key-shaped is committed. `BIQ_PRIVATE_KEY` is read from `process.env` at call time only and never logged; tests use a random unfunded key; evidence files hold public receipts only. |
+| **Tests** (technical) | `pnpm test` = 58 offline `node:test` tests (localhost mock seller, throwaway key, no USDC). CI runs `install --frozen-lockfile`, `typecheck`, `test`, `smoke`, `demo:agent` on Node 22.18 and 24. |
+| **Creativity** | The **Signed Oracle** (below): pay $0.03 for a *signed claim*, verify it locally — ECDSA signer recovery + ML-DSA-65 + SLH-DSA-SHA2-128f + freshness + value==priceUsd — and refuse to hand the model a number that does not verify. Plus the free daily transparency log. `src/biq-oracle.ts`, `pnpm oracle:verify`. |
 
 ## The problem it solves
 
@@ -95,7 +133,7 @@ pnpm install --frozen-lockfile    # or: npm install
 pnpm demo                         # live 402 probe of all 3 resources: no key, spends nothing
 pnpm demo:agent                   # offline AI SDK agent loop: mock model + localhost mock seller, $0
 pnpm smoke                        # constructs tools + x402 client with a throwaway key, no network
-pnpm test                         # 37 offline tests: localhost mock, throwaway key, no USDC
+pnpm test                         # 58 offline tests: localhost mock, throwaway key, no USDC
 pnpm typecheck                    # tsc --noEmit over src/, scripts/ and tests/
 ```
 
@@ -246,6 +284,49 @@ Fixed in code: scheme `exact`, network `eip155:8453`, asset USDC on Base. The se
 
 The guard checks live in `@x402/core`'s client (`setSpendControls` + `registerPolicy`) and are exercised by `tests/biq-x402.test.ts`. A refusal happens **before** `ExactEvmScheme` creates a signature; the mock server sees only the unpaid request.
 
+## Signed Oracle — the data proves where it came from
+
+The three tools above buy *data*. `createBiqOracleTool()` buys a **signed claim**: `GET /oracle/price/{symbol}` costs $0.03 USDC on Base and returns a price plus four signatures over the same 32-byte EIP-712 digest. The module `src/biq-oracle.ts` verifies all of it locally — no key, no RPC, no trust in the transport:
+
+| Check | How it is verified |
+|---|---|
+| Digest binding | `digest === pq.digest`, 32 bytes |
+| ECDSA secp256k1 | recover the signer from `signature` over the digest (viem `recoverAddress`) and compare with the published `ecdsa.signer` and the report's own `signer` |
+| **ML-DSA-65** (FIPS 204) | `@noble/post-quantum` verify over the digest, context `"BIQ Oracle report v1"` |
+| **SLH-DSA-SHA2-128f** (FIPS 205) | same digest, same context; both must verify |
+| Freshness | `report.observedAt <= now < report.expiresAt` (optionally a tighter `maxAgeSeconds`) |
+| Price consistency | `report.value / 10**decimals === priceUsd`; chain 8453, network `base`, verifier and symbol pinned |
+
+The public keys and contexts come from the free `GET /oracle/keys`. `verifyBiqOracleReport()` returns a verdict with every sub-check and a `failures` list; `biqOraclePrice()` throws if anything fails, so the AI SDK reports a tool error instead of an unverified price. `verifyBiqOracleDailyLog()` recomputes the free daily log root — `SHA-256` over that UTC day's report digests, sorted and concatenated — and verifies both PQ signatures over it with context `"BIQ Oracle daily log v1"`.
+
+```ts
+import { createBiqTools } from "./src/biq-tools.ts";
+import { createBiqOracleTool } from "./src/biq-oracle.ts";
+
+const tools = { ...createBiqTools(), ...createBiqOracleTool() };
+// the model may now call biqSignedOraclePrice({ symbol: "cbBTC" }) — $0.03,
+// returns the price, the full verification verdict and the settlement tx.
+```
+
+Run it offline against the real 2026-12-18 capture committed in `fixtures/oracle/` (report `0xd0047a2b…6569ea`, daily log root `0x831f06b1…e5585`):
+
+```text
+$ pnpm oracle:verify
+Blockchain IQ Signed Oracle — offline verification (no network, no key, no USDC)
+scheme        biq-oracle-hybrid-v1
+symbol/feed   cbBTC / BIQ_PRICE_BASE:cbBTC/USD
+priceUsd      45173.29105
+digest        0xd0047a2be6ab024fd291c01e02799f14c66db7baeffdf035c32f08014f6569ea
+ECDSA signer  0x92AACe6225d11efCa7eCc47e247C588C8B4Ef681  matches published signer: true
+PQ ML-DSA-65            keyId 94a794cbfd6fe84ba08968de96f142c2  verified: true
+PQ SLH-DSA-SHA2-128f    keyId 9092bd7b14f0707ff3fd597a722a4850  verified: true
+freshness     fresh   value/10^decimals == priceUsd: true
+VERDICT       VERIFIED
+daily log     2026-12-18 count=1 rootMatches=true pq=true -> VERIFIED
+```
+
+`tests/biq-oracle.test.ts` (21 offline tests) re-checks the real capture and the negative cases: tampered digest → ECDSA and both PQ checks fail; tampered `priceUsd` or `report.value` → price consistency fails; expired / future report → freshness fails; wrong signer, wrong context, unknown `keyId`, flipped signature byte, dropped algorithm, wrong chain → rejected. The fixture is a real paid response (`evidence/paid-call-output.txt` is the earlier `/brief` transcript); the report digest, feedId, metaHash and log root are deliberately public signed values, not keys.
+
 ## Response samples
 
 ### 402 challenge (live, unpaid)
@@ -331,7 +412,7 @@ pnpm build        # alias of typecheck
 
 All three test files run entirely offline with the Node built-in test runner. They do not contact Blockchain IQ, a facilitator or a model provider, and need no funded wallet. `tests/helpers.ts` starts a throwaway `127.0.0.1` HTTP server that acts as the seller: it answers the first GET with `402` + `PAYMENT-REQUIRED`, checks the retried request carries a real signed `PAYMENT-SIGNATURE`, and answers `200` + `PAYMENT-RESPONSE`. `tests/biq-agent.test.ts` uses the same idea through `startBiqMockSeller()` in `src/biq-fixtures.ts` plus AI SDK's `MockLanguageModelV3`, so the real `generateText()` loop and tool-call parsing run while the model stays deterministic.
 
-**37 tests pass, 0 fail** (24 existing + 13 new for the agent loop). What they cover:
+**58 tests pass, 0 fail** (37 existing + 21 for the signed oracle). What they cover:
 
 - **x402 client (`tests/biq-x402.test.ts`)**: full **402 → 200** flow through the real `@x402/fetch`, `@x402/evm`, `viem` and `ai`/`zod` code paths — the signed authorization's `from`, `to`, `value`, asset, network and amount match the challenge, and the returned `transaction`, `network`, `payer` and `data` are correct; spend controls and policy refusals before signing; key validation; error, receipt and transport branches.
 - **tools (`tests/biq-tools.test.ts`)**: each of the three `tool()` definitions maps to its own resource and price (`/brief` 10000, `/stablecoins` 20000, `/event-risk` 50000); schemas accept `{}`, reject non-objects and strip unexpected fields; tool errors (over-cap, server 500) propagate; missing key fails before any request.
@@ -353,6 +434,9 @@ src/biq-x402.ts            x402 v2 client: key check, spend ceiling + payee/asse
 src/biq-tools.ts           Vercel AI SDK tool() definitions (createBiqTools)
 src/biq-agent.ts           runBiqAgent(): generateText + stepCountIs loop; scripted MockLanguageModelV3 policy; mode selection; lazy live provider models
 src/biq-fixtures.ts        labelled offline example fixtures + localhost x402 v2 mock seller (synthetic receipts, records requests)
+src/biq-oracle.ts          Signed Oracle verifier: ECDSA recovery + ML-DSA-65 + SLH-DSA-SHA2-128f + daily log root; createBiqOracleTool()
+fixtures/oracle/           real captured oracle report, /oracle/keys and daily log (public signed values)
+scripts/verify-oracle.ts   pnpm oracle:verify: offline verification of the real capture
 scripts/agent-demo.ts      pnpm demo:agent: offline by default; opt-in --live uses a real provider and real x402 payments
 scripts/demo-402.ts        free live demo: 3 unpaid 402 probes, checks Base rails and prices
 scripts/probe-402.ts       free /brief-only 402 probe
@@ -374,7 +458,7 @@ tsconfig.json              strict TypeScript config (noEmit, erasable syntax for
 - **No retry after a signed request.** The wrapper sends one signed retry; if that response is non-2xx or reports `success=false`, the tool throws so the caller can inspect the receipt. There is no automatic re-sign/rebuy, cancellation or refund flow. A failed call may need on-chain reconciliation.
 - **Seller availability and data quality are outside this client.** Timeouts/transport errors propagate as errors; data is provided "as is" by Blockchain IQ and is not investment advice. Review the seller's terms before relying on it.
 - **Tests are offline by design.** The mock proves the client's request shape, signing path, guards and error handling; it does not prove the live seller's current availability or prices. `pnpm demo` and the paid call are the live checks.
-- **Only `/brief` has a real settled paid call so far.** The verified on-chain transaction above is one $0.01 `biqMarketBrief` call. `/stablecoins` ($0.02) and `/event-risk` ($0.05) are covered by offline mock tests (signing, routing, prices, receipts) and a live 402 price check, but have **not** been settled with real USDC by this repo. No claim of real paid coverage for those two endpoints is made.
+- **Real settled paid calls so far:** one $0.01 `biqMarketBrief` call (`/brief`, tx `0xc46205bc…b68285`) and one $0.03 `/oracle/price/cbBTC` call (tx `0x9700195f…793d51c`). `/stablecoins` ($0.02) and `/event-risk` ($0.05) are covered by offline mock tests and live 402 price checks, but have **not** been settled with real USDC by this repo. No claim of real paid coverage for those two endpoints is made.
 - **The offline agent demo is a scripted mock, not an LLM.** `createScriptedBiqModel()` follows a fixed policy over tool results; it proves the AI SDK tool loop, parsing, error propagation and receipt flow work end-to-end, not model reasoning quality. The example fixtures are invented for the demo and labelled as such; they are not live market data, and their transaction hashes are synthetic (not on Base, not on Basescan).
 - **Live agent mode is opt-in and was not run in preparing this repo.** No `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` was used and no new USDC was spent. The provider wiring is type-checked and construction-tested with a fake key only; default model ids may need `BIQ_AGENT_MODEL` if a provider retires them. Live mode costs provider tokens plus up to the per-call ceiling on each tool call; the agent loop has no aggregate USD budget beyond the 6-turn limit and per-call $0.05 cap.
 - **Static demo page only.** `docs/demo.html` is a self-contained document for local viewing (GitHub shows its source unless pages are enabled); no hosted demo, video or analytics is included.
