@@ -1,0 +1,58 @@
+Blockchain IQ grounded brief verdict — offline demo (no network, no key, no USDC)
+mode             OFFLINE CAPTURED INPUT — recorded payload re-read offline; no new network request or payment
+source           evidence/paid-call-output.txt (recorded tool response; brief body at .data)
+recorded tx      0xc46205bc74c5de0ff5d80df63ad3bd07621b69484e7bcf0a566d260502b68285 (from the recorded capture; not re-fetched or verified on-chain by this demo)
+recorded status  HTTP 200, network eip155:8453
+
+verdict          DEFENSIVE  (computed score -94.91, confidence 1)
+components       momentum -92.17  riskPenalty 100  stability 0
+weights          momentum 0.65  risk penalty 0.35  (risk-on >= 15, defensive <= -15)
+asOf             2026-12-16T15:41:01.953Z
+
+grounded conclusion (built only from the verified evidence and quotes below):
+  Brief verdict: DEFENSIVE.
+  
+  Momentum read (each number cited from the paid brief):
+  - BTC moved -34.00725155548876% over 30d
+  - BTC moved -15.18247080549232% over 7d
+  - ETH moved -27.71906792962986% over 30d
+  - ETH moved -13.434173422393913% over 7d
+  - SOL moved -25.427623805903544% over 30d
+  - SOL moved -14.189598374456603% over 7d
+  - XRP moved -24.247106050745547% over 30d
+  - XRP moved -12.96625628870638% over 7d
+  
+  Risk read (each quote verbatim from the paid brief):
+  - "2 high-importance events in the next 48h: ECB rate decision (2026-12-17); Bank of Japan rate decision (2026-12-18)"
+  - "US retail sales" (importance 2)
+  - "Cronos Proposal 38 vote closes (CRO reserve burn, end of minting)" (importance 2)
+  - "ECB rate decision" (importance 3)
+  - "Bank of Japan rate decision" (importance 3)
+
+evidence (8 item(s), each path resolved in the paid /brief payload):
+  - brief.data.coins[0].change30d = -34.00725155548876
+      BTC moved -34.00725155548876% over 30d
+  - brief.data.coins[0].change7d = -15.18247080549232
+      BTC moved -15.18247080549232% over 7d
+  - brief.data.coins[1].change30d = -27.71906792962986
+      ETH moved -27.71906792962986% over 30d
+  - brief.data.coins[1].change7d = -13.434173422393913
+      ETH moved -13.434173422393913% over 7d
+  - brief.data.coins[2].change30d = -25.427623805903544
+      SOL moved -25.427623805903544% over 30d
+  - brief.data.coins[2].change7d = -14.189598374456603
+      SOL moved -14.189598374456603% over 7d
+  - brief.data.coins[3].change30d = -24.247106050745547
+      XRP moved -24.247106050745547% over 30d
+  - brief.data.coins[3].change7d = -12.96625628870638
+      XRP moved -12.96625628870638% over 7d
+
+risks (5 item(s), each quote verbatim in the paid /brief payload):
+  - [20] brief.data.flags[0]: "2 high-importance events in the next 48h: ECB rate decision (2026-12-17); Bank of Japan rate decision (2026-12-18)"
+  - [15] brief.data.events[0].title: "US retail sales" (importance 2 from brief.data.events[0].importance)
+  - [15] brief.data.events[1].title: "Cronos Proposal 38 vote closes (CRO reserve burn, end of minting)" (importance 2 from brief.data.events[1].importance)
+  - [35] brief.data.events[2].title: "ECB rate decision" (importance 3 from brief.data.events[2].importance)
+  - [35] brief.data.events[3].title: "Bank of Japan rate decision" (importance 3 from brief.data.events[3].importance)
+
+tamper control   OK - fabricated change30d=999.99 rejected (2 grounding problem(s))
+grounding        OK - 8 evidence item(s) and 5 risk item(s) resolved in the paid /brief payload; conclusion grounded

@@ -1,0 +1,54 @@
+Blockchain IQ grounded brief verdict — offline demo (no network, no key, no USDC)
+mode             OFFLINE EXAMPLE FIXTURES — repository fixture, example data only, NOT live market data
+source           OFFLINE_FIXTURES["/brief"] in src/biq-fixtures.ts (fixture: true, synthetic mock-seller data)
+
+verdict          DEFENSIVE  (computed score -38.44, confidence 1)
+components       momentum -5.29  riskPenalty 100  stability 0
+weights          momentum 0.65  risk penalty 0.35  (risk-on >= 15, defensive <= -15)
+asOf             2026-12-17T03:00:00.000Z
+
+grounded conclusion (built only from the verified evidence and quotes below):
+  Brief verdict: DEFENSIVE.
+  
+  Momentum read (each number cited from the paid brief):
+  - BTC moved 2.12% over 30d
+  - BTC moved -6.21% over 7d
+  - ETH moved 1.37% over 30d
+  - ETH moved -8.02% over 7d
+  - SOL moved 6.9% over 30d
+  - SOL moved -4.25% over 7d
+  - XRP moved 4.4% over 30d
+  - XRP moved -2.8% over 7d
+  
+  Risk read (each quote verbatim from the paid brief):
+  - "3 high-importance events in the next 48h: ECB rate decision (2026-12-17); Consumer Price Index (CPI) (2026-12-18); Bank of Japan rate decision (2026-12-18)"
+  - "ECB rate decision" (importance 3)
+  - "Consumer Price Index (CPI)" (importance 3)
+  - "Bank of Japan rate decision" (importance 3)
+
+evidence (8 item(s), each path resolved in the paid /brief payload):
+  - brief.data.coins[0].change30d = 2.12
+      BTC moved 2.12% over 30d
+  - brief.data.coins[0].change7d = -6.21
+      BTC moved -6.21% over 7d
+  - brief.data.coins[1].change30d = 1.37
+      ETH moved 1.37% over 30d
+  - brief.data.coins[1].change7d = -8.02
+      ETH moved -8.02% over 7d
+  - brief.data.coins[2].change30d = 6.9
+      SOL moved 6.9% over 30d
+  - brief.data.coins[2].change7d = -4.25
+      SOL moved -4.25% over 7d
+  - brief.data.coins[3].change30d = 4.4
+      XRP moved 4.4% over 30d
+  - brief.data.coins[3].change7d = -2.8
+      XRP moved -2.8% over 7d
+
+risks (4 item(s), each quote verbatim in the paid /brief payload):
+  - [20] brief.data.flags[0]: "3 high-importance events in the next 48h: ECB rate decision (2026-12-17); Consumer Price Index (CPI) (2026-12-18); Bank of Japan rate decision (2026-12-18)"
+  - [35] brief.data.events[0].title: "ECB rate decision" (importance 3 from brief.data.events[0].importance)
+  - [35] brief.data.events[1].title: "Consumer Price Index (CPI)" (importance 3 from brief.data.events[1].importance)
+  - [35] brief.data.events[2].title: "Bank of Japan rate decision" (importance 3 from brief.data.events[2].importance)
+
+tamper control   OK - fabricated change30d=999.99 rejected (2 grounding problem(s))
+grounding        OK - 8 evidence item(s) and 4 risk item(s) resolved in the paid /brief payload; conclusion grounded
